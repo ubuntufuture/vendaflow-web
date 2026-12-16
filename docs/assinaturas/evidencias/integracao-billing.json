@@ -1,5 +1,5 @@
 {
-  "executedAt": "2026-11-28T12:08:00.554Z",
+  "executedAt": "2026-12-16T11:46:07.408Z",
   "classification": "DEMO_ONLY",
   "database": "PostgreSQL real isolado",
   "provider": "Transporte HTTP de teste, sem cobranças externas",
@@ -38,6 +38,26 @@
     },
     {
       "name": "revogação de membership interrompe o comando ainda não enviado",
+      "status": "PASS"
+    },
+    {
+      "name": "webhook assinado persiste antes de 202, deduplica concorrência e só reconcilia assinatura conhecida",
+      "status": "PASS"
+    },
+    {
+      "name": "webhook recusa assinatura falsa, expirada, ID divergente e query duplicada sem persistir",
+      "status": "PASS"
+    },
+    {
+      "name": "eventos de pagamento ficam pendentes e não concedem recursos com status enviado no corpo",
+      "status": "PASS"
+    },
+    {
+      "name": "ID desconhecido é durável, não revela associação e API não lê inbox diretamente",
+      "status": "PASS"
+    },
+    {
+      "name": "endpoint sem segredo falha fechado e falha de commit não confirma recebimento",
       "status": "PASS"
     }
   ]

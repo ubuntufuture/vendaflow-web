@@ -1,7 +1,7 @@
 // DEMO_ONLY. Real PostgreSQL + real HTTP API, signed protocol IdP and isolated provider transport.
 import {before,after,describe,it} from 'node:test';
 import assert from 'node:assert/strict';
-import {randomBytes,randomUUID} from 'node:crypto';
+import {randomBytes,randomUUID,createHmac} from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
@@ -19,12 +19,12 @@ async function login(subject){idp.select(subject);const first=await fetch(base+'
 const route=(org,path)=>'/v1/billing/'+path+'?organizationId='+org;
 async function checkout(org,user=ownerA,key=randomUUID()){return request(route(org,'checkout'),user,'POST',{planId,payerEmail:'DEMO_ONLY@testuser.com'},{'Idempotency-Key':key});}
 function provider({timeout=false,status='pending',amount=10,cancelTimeoutOnce=false}={}){let posts=0,puts=0;const records=new Map();const transport=async(input,init)=>{const url=String(input);let data;if(url.endsWith('/users/me'))data={id:1,site_id:'MLB',tags:['test_user']};else if(init.method==='POST'){posts++;if(timeout)throw new DOMException('DEMO_ONLY timeout','TimeoutError');const body=JSON.parse(String(init.body)),id='DEMO_ONLY_'+randomUUID();data={id,external_reference:body.external_reference,collector_id:1,status,last_modified:new Date().toISOString(),auto_recurring:{currency_id:'BRL',transaction_amount:amount,frequency:1,frequency_type:'months'},init_point:'https://www.mercadopago.com.br/subscriptions/checkout?preapproval_id='+id};records.set(id,data);}else{const id=url.split('/').at(-1),old=records.get(id);if(!old)throw new Error('DEMO_ONLY sem recurso');if(init.method==='PUT'){puts++;old.status='cancelled';old.last_modified=new Date().toISOString();if(cancelTimeoutOnce&&puts===1)throw new DOMException('DEMO_ONLY timeout após cancelamento','TimeoutError');}data={...old,status:init.method==='PUT'?'cancelled':old.status==='cancelled'?'cancelled':status};}return new Response(JSON.stringify(data),{headers:{'Content-Type':'application/json'}});};return{gateway:new MercadoPagoRecurringClient({environment:'test',accessToken:'TEST-DEMO-ONLY-CREDENTIAL',returnUrl:'https://app.example.test/faturamento'},transport),get posts(){return posts;},get puts(){return puts;},records};}
-async function reset(){await fixture.control.query('DELETE FROM venda.billing_idempotency');await fixture.control.query('DELETE FROM venda.billing_commands');await fixture.control.query('DELETE FROM venda.billing_subscriptions');}
+async function reset(){await fixture.control.query('DELETE FROM venda.billing_webhook_inbox');await fixture.control.query('DELETE FROM venda.billing_idempotency');await fixture.control.query('DELETE FROM venda.billing_commands');await fixture.control.query('DELETE FROM venda.billing_subscriptions');}
 function test(name,fn){it(name,async()=>{await reset();try{await fn();outcomes.push({name,status:'PASS'});}catch(error){outcomes.push({name,status:'FAIL'});throw error;}});}
 describe('DEMO_ONLY — faturamento durável, tenant isolation e worker real',()=>{
  before(async()=>{
   process.chdir(path.join(root,'venda-api'));fixture=await postgresFixture();idp=await idpFixture();base='http://127.0.0.1:'+await freePort();
-  config=loadConfig({NODE_ENV:'test',PORT:new URL(base).port,DATABASE_URL:fixture.databaseUrl,API_ORIGIN:base,APP_ORIGIN:base,OIDC_ISSUER:idp.issuer,OIDC_CLIENT_ID:idp.clientId,OIDC_CLIENT_SECRET:idp.clientSecret,SESSION_HASH_KEY:randomBytes(32).toString('hex'),FLOW_ENCRYPTION_KEY:randomBytes(32).toString('hex'),CSRF_KEY:randomBytes(32).toString('hex'),BILLING_ENVIRONMENT:'test',BILLING_ENABLED:'true'});
+  config=loadConfig({NODE_ENV:'test',PORT:new URL(base).port,DATABASE_URL:fixture.databaseUrl,API_ORIGIN:base,APP_ORIGIN:base,OIDC_ISSUER:idp.issuer,OIDC_CLIENT_ID:idp.clientId,OIDC_CLIENT_SECRET:idp.clientSecret,SESSION_HASH_KEY:randomBytes(32).toString('hex'),FLOW_ENCRYPTION_KEY:randomBytes(32).toString('hex'),CSRF_KEY:randomBytes(32).toString('hex'),BILLING_ENVIRONMENT:'test',BILLING_ENABLED:'true',MERCADO_PAGO_WEBHOOK_SECRET:'DEMO_ONLY-webhook-secret'});
   runtime=await createApp(config,undefined,()=>{});await runtime.app.listen(Number(new URL(base).port),'127.0.0.1');
   ownerA=await login('DEMO_ONLY-billing-owner-A');ownerB=await login('DEMO_ONLY-billing-owner-B');viewer=await login('DEMO_ONLY-billing-viewer');billing=await login('DEMO_ONLY-billing-role');
   orgA=(await request('/v1/organizations',ownerA,'POST',{name:'DEMO_ONLY faturamento A',timezone:'America/Sao_Paulo'})).body.id;orgB=(await request('/v1/organizations',ownerB,'POST',{name:'DEMO_ONLY faturamento B',timezone:'America/Sao_Paulo'})).body.id;
@@ -85,4 +85,46 @@ describe('DEMO_ONLY — faturamento durável, tenant isolation e worker real',()
  test('revogação de membership interrompe o comando ainda não enviado',async()=>{
   assert.equal((await checkout(orgA,billing)).status,202);await fixture.control.query('UPDATE venda.memberships SET active=false WHERE organization_id=$1 AND user_id=$2',[orgA,billing.id]);const remote=provider();await processBillingOnce(worker,remote.gateway,'test');assert.equal(remote.posts,0);assert.equal((await request(route(orgA,'status'),ownerA)).body.subscription.state,'failed');assert.equal((await request(route(orgA,'status'),billing)).status,404);
  });
+// DEMO_ONLY: webhook cases use the same real PostgreSQL and API fixture as billing.
+function signedWebhook(resource, {topic='subscription_preapproval', timestamp=Date.now(), requestId=randomUUID(), bodyId=resource, signature, query}={}) {
+ const ts=String(timestamp), id=String(resource).toLowerCase();
+ const value=signature??`ts=${ts},v1=${createHmac('sha256','DEMO_ONLY-webhook-secret').update(`id:${id};request-id:${requestId};ts:${ts};`).digest('hex')}`;
+ return fetch(base+'/v1/webhooks/mercado-pago?'+(query??'data.id='+encodeURIComponent(resource)),{method:'POST',headers:{'Content-Type':'application/json','x-request-id':requestId,'x-signature':value},body:JSON.stringify({type:topic,data:{id:bodyId},status:'approved',organizationId:orgB,access_token:'DEMO_ONLY-never-persist'})});
+}
+ test('webhook assinado persiste antes de 202, deduplica concorrência e só reconcilia assinatura conhecida',async()=>{
+  const intent=await checkout(orgA),remote=provider();await processBillingOnce(worker,remote.gateway,'test');
+  const subscription=(await fixture.control.query('SELECT provider_id FROM venda.billing_subscriptions WHERE id=$1',[intent.body.subscriptionId])).rows[0];
+  const options={timestamp:Date.now(),requestId:randomUUID()};
+  const responses=await Promise.all(Array.from({length:5},()=>signedWebhook(subscription.provider_id,options)));
+  assert.deepEqual(responses.map(r=>r.status),[202,202,202,202,202]);
+  const rows=(await fixture.control.query('SELECT * FROM venda.billing_webhook_inbox')).rows;assert.equal(rows.length,1);assert.equal(rows[0].state,'reconcile_queued');assert.equal(JSON.stringify(rows).includes('DEMO_ONLY-never-persist'),false);
+  assert.equal((await fixture.control.query("SELECT count(*)::int AS count FROM venda.billing_commands WHERE kind='reconcile'")).rows[0].count,1);
+  assert.equal((await request(route(orgA,'status'),ownerA)).body.paymentVerified,false);
+  assert.equal((await request(route(orgB,'status'),ownerB)).body.subscription,null);
+  await processBillingOnce(worker,remote.gateway,'test');assert.equal(remote.posts,1);
+ });
+ test('webhook recusa assinatura falsa, expirada, ID divergente e query duplicada sem persistir',async()=>{
+  for(const [options,status] of [[{signature:'ts=1,v1=00'},401],[{timestamp:Date.now()-600001},401],[{bodyId:'another'},400],[{query:'data.id=one&data.id=two'},400],[{topic:'unknown'},400]])assert.equal((await signedWebhook('DEMO_ONLY-id',options)).status,status);
+  assert.equal((await fixture.control.query('SELECT count(*)::int AS count FROM venda.billing_webhook_inbox')).rows[0].count,0);
+ });
+ test('eventos de pagamento ficam pendentes e não concedem recursos com status enviado no corpo',async()=>{
+  for(const topic of ['payment','subscription_authorized_payment'])assert.equal((await signedWebhook('123456789',{topic})).status,202);
+  const rows=(await fixture.control.query('SELECT state FROM venda.billing_webhook_inbox')).rows;assert.equal(rows.length,2);assert.ok(rows.every(row=>row.state==='pending_payment_verification'));
+  assert.equal((await request(route(orgA,'status'),ownerA)).body.paymentVerified,false);
+  assert.equal((await fixture.control.query('SELECT count(*)::int AS count FROM venda.billing_commands')).rows[0].count,0);
+ });
+ test('ID desconhecido é durável, não revela associação e API não lê inbox diretamente',async()=>{
+  const response=await signedWebhook('DEMO_ONLY-unknown');assert.equal(response.status,202);assert.deepEqual(await response.json(),{accepted:true});
+  assert.equal((await fixture.control.query('SELECT state FROM venda.billing_webhook_inbox')).rows[0].state,'pending_lookup');
+  await assert.rejects(()=>runtime.db.pool.query('SELECT * FROM venda.billing_webhook_inbox'),/permission denied/);
+  await assert.rejects(()=>worker.query("SELECT venda.accept_billing_webhook('test',$1,'unknown','payment',$2)",['a'.repeat(64),randomUUID()]),/permission denied/);
+ });
+ test('endpoint sem segredo falha fechado e falha de commit não confirma recebimento',async()=>{
+  const secret=config.mercadoPagoWebhookSecret;delete config.mercadoPagoWebhookSecret;
+  try{assert.equal((await signedWebhook('123456789')).status,503);}finally{config.mercadoPagoWebhookSecret=secret;}
+  await fixture.control.query('REVOKE EXECUTE ON FUNCTION venda.accept_billing_webhook(text,text,text,text,uuid) FROM venda_api');
+  try{assert.equal((await signedWebhook('123456789')).status,503);}finally{await fixture.control.query('GRANT EXECUTE ON FUNCTION venda.accept_billing_webhook(text,text,text,text,uuid) TO venda_api');}
+  assert.equal((await fixture.control.query('SELECT count(*)::int AS count FROM venda.billing_webhook_inbox')).rows[0].count,0);
+ });
+
 });

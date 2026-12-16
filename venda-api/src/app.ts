@@ -37,6 +37,7 @@ import { FoundationService } from "./foundation.js";
 import { CommerceService } from "./commerce.js";
 import { commerceControllers } from "./commerce.controller.js";
 import {PrivacyController} from './privacy.controller.js';
+import {BillingWebhookController} from './billing/webhook.controller.js';
 import {BillingController} from './billing/billing.controller.js';
 import {BillingService} from './billing/billing.js';
 import {PrivacyService} from './privacy.js';
@@ -205,7 +206,7 @@ export async function createApp(
   const auth = new AuthService(config, db, new OidcClient(config));
   const service = new FoundationService(auth);
   @Module({
-    controllers: [FoundationController,...commerceControllers,PrivacyController,BillingController],
+    controllers: [FoundationController,...commerceControllers,PrivacyController,BillingController,BillingWebhookController],
     providers: [
       { provide: AuthService, useValue: auth },
       { provide: FoundationService, useValue: service },

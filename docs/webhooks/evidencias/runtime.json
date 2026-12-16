@@ -1,0 +1,14 @@
+{
+  "checkedAt": "2026-12-16T11:47:11.773Z",
+  "environment": "PostgreSQL local persistente, não produção",
+  "migration": 14,
+  "counts": {
+    "inbox": 0,
+    "subscriptions": 0,
+    "test_plans": 3
+  },
+  "secretConfigured": false,
+  "checkoutEnabled": false,
+  "providerCalls": 0,
+  "credentialsRecorded": false
+}

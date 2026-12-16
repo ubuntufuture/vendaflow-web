@@ -1,3 +1,4 @@
+import {webhookContract} from './webhook-contract.mjs';
 import fs from 'node:fs';
 import YAML from 'yaml';
 import {preservesFoundation} from './backward-compat.mjs';
@@ -52,6 +53,7 @@ for(const operation of ['activate','pause']) commercial.paths[`/v1/workflows/{id
 commercial.paths['/v1/workflows/{id}/executions']={get:{operationId:'workflowExecutions',security,parameters:[org,{name:'id',in:'path',required:true,schema:id}],responses:{200:response({type:'object',required:['data'],properties:{data:{type:'array',items:{type:'object',required:['id','taskId','createdAt'],properties:{id,taskId:id,createdAt:{type:'string',format:'date-time'}}}}}}),...errors}}};
 const combined={...base,info:{...commercial.info,title:'Venda Flow AI — API'},paths:{...structuredClone(base.paths),...commercial.paths},components:{...base.components,schemas:{...base.components.schemas,...commercial.components.schemas}}};
 const billing=billingContract(security);Object.assign(combined.paths,billing.paths);Object.assign(combined.components.schemas,billing.schemas);
+combined.paths['/v1/webhooks/mercado-pago']=webhookContract();
 const catalog=catalogContract();
 // Reuse the established uniform error schema rather than inventing new responses.
 for(const code of ['400','503'])catalog.path.get.responses[code]={description:'Falha uniforme',content:{'application/json':{schema:{$ref:'#/components/schemas/Error'}}}};

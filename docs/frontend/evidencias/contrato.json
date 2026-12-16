@@ -1,10 +1,10 @@
 {
-  "executedAt": "2026-11-28T12:13:19.241Z",
+  "executedAt": "2026-12-16T11:41:18.910Z",
   "passed": true,
   "contract": "venda-api/contracts/venda.openapi.yaml",
-  "contractSha256": "2cd8739735135c5170e01fa75e0e0a9ae381921c7696106961f153519457ef58",
+  "contractSha256": "26dc5cc16fcbdb44266c4a3757ab9197510f5ccceceaf7e1acc5569ef2cf59c3",
   "generated": "venda-web/lib/api.generated.ts",
-  "generatedSha256": "0d59be35c86c8e3e41637941eb75c2bb5fc2deca72ff985b13e48d4f9e0f43b4",
+  "generatedSha256": "f02fcf3541bb324c10b043d7b94833e159b571f73e3f5a1d9cf9640d46724d9a",
   "regeneratedAndCompared": true,
   "canonicalReferenceAvailable": false,
   "canonicalCompatibilityProven": false,

@@ -1819,6 +1819,57 @@ paths:
         "404": *a45
         "409": *a46
         "503": *a47
+  /v1/webhooks/mercado-pago:
+    post:
+      operationId: receiveMercadoPagoWebhook
+      summary: Receber notificação assinada
+      security: []
+      parameters:
+        - name: data.id
+          in: query
+          required: true
+          schema:
+            type: string
+            pattern: ^[A-Za-z0-9_-]{1,128}$
+        - name: x-signature
+          in: header
+          required: true
+          schema:
+            type: string
+            maxLength: 256
+        - name: x-request-id
+          in: header
+          required: true
+          schema:
+            type: string
+            maxLength: 256
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              description: Envelope do provedor. Conteúdo não comprova pagamento.
+      responses:
+        "202":
+          description: Persistido antes de responder; não comprova pagamento.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - accepted
+                properties:
+                  accepted:
+                    type: boolean
+                    enum:
+                      - true
+        "400":
+          description: Envelope inválido
+        "401":
+          description: Assinatura inválida ou expirada
+        "503":
+          description: Configuração ou armazenamento indisponível
   /v1/plans:
     get:
       operationId: publicPlans

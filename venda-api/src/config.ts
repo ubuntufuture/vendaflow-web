@@ -19,6 +19,7 @@ export interface Config {
   oidcTimeout: number;
   billingEnvironment: 'test'|'production';
   billingEnabled: boolean;
+  mercadoPagoWebhookSecret?: string;
   otlpEndpoint?: string;
   otlpMetricsEndpoint?: string;
 }
@@ -124,6 +125,10 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     idleSeconds: integer("SESSION_IDLE_SECONDS", 1800, 60, 3600),
     oidcTimeout: integer("OIDC_TIMEOUT_SECONDS", 5, 1, 10),
   };
+  if (env.MERCADO_PAGO_WEBHOOK_SECRET) {
+    if (!/^[A-Za-z0-9_-]{16,256}$/.test(env.MERCADO_PAGO_WEBHOOK_SECRET)) return fail();
+    result.mercadoPagoWebhookSecret = env.MERCADO_PAGO_WEBHOOK_SECRET;
+  }
   if (env.DB_CA_PEM) result.dbCa = env.DB_CA_PEM;
   if (env.OTEL_EXPORTER_OTLP_TRACES_ENDPOINT)
     result.otlpEndpoint = url("OTEL_EXPORTER_OTLP_TRACES_ENDPOINT");

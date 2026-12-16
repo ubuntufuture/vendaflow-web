@@ -1,5 +1,10 @@
 # Venda Flow AI
 
+## Atualização — 16/12/2026
+
+Endpoint de notificações Mercado Pago com assinatura, inbox durável e deduplicação; reconciliação de assinaturas conhecidas. Pagamentos ainda aguardam comprovação financeira e entitlements. Veja o [relatório desta etapa](docs/webhooks/RELATORIO.md). O runtime externo continua desativado até configuração oficial.
+
+
 ## Atualização de implementação — 28/11/2026
 
 Três planos TESTE foram cadastrados no PostgreSQL local por autorização do usuário: Essencial (R$ 10/mês), Equipe (R$ 20/mês) e Completo (R$ 30/mês). Podem ser alterados por novas versões no console admin, porta 3401, sem aparecer no catálogo público de produção. Não foram criadas assinaturas ou cobranças.

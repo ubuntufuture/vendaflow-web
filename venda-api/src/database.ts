@@ -87,7 +87,7 @@ export class Database {
         return (
           role.rows[0]?.safe === true &&
           rls.rows[0]?.safe === true &&
-          Number(rls.rows[0].count) === 22
+          Number(rls.rows[0].count) === 23
         );
       });
     } catch {

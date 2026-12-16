@@ -1,0 +1,29 @@
+{
+  "executedAt": "2026-12-16T11:47:35.484Z",
+  "classification": "DEMO_ONLY",
+  "commands": [
+    {
+      "command": "npm --prefix venda-api test",
+      "passed": 59,
+      "failed": 0,
+      "evidence": "venda-api/evidencias/resultados.xml"
+    },
+    {
+      "command": "npm --prefix venda-api run build && node --test venda-workers/test/billing.test.mjs",
+      "passed": 14,
+      "failed": 0,
+      "evidence": "billing.json"
+    },
+    {
+      "command": "npm --prefix venda-api run contract",
+      "passed": true,
+      "paths": 42
+    },
+    {
+      "command": "npm run generate:web && npm run contract:web",
+      "passed": true
+    }
+  ],
+  "officialProviderIntegrationExecuted": false,
+  "frontendVisualChanges": false
+}

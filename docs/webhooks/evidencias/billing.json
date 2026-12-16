@@ -1,0 +1,64 @@
+{
+  "executedAt": "2026-12-16T11:46:07.408Z",
+  "classification": "DEMO_ONLY",
+  "database": "PostgreSQL real isolado",
+  "provider": "Transporte HTTP de teste, sem cobranças externas",
+  "outcomes": [
+    {
+      "name": "catálogo por ambiente, papéis, CSRF e isolamento A/B em todos os seletores",
+      "status": "PASS"
+    },
+    {
+      "name": "comando transacional e idempotente gera apenas um checkout; autorização não libera recursos",
+      "status": "PASS"
+    },
+    {
+      "name": "timeout de criação fica em análise e nunca repete POST automaticamente",
+      "status": "PASS"
+    },
+    {
+      "name": "cancelamento antes do envio é local; depois do envio exige confirmação do gateway",
+      "status": "PASS"
+    },
+    {
+      "name": "lease expirada não repete criação e cancelamento incerto não vira sucesso fictício",
+      "status": "PASS"
+    },
+    {
+      "name": "divergência do preço no provedor impede exibição do checkout",
+      "status": "PASS"
+    },
+    {
+      "name": "cancelamento com timeout usa consulta posterior sem repetir a escrita externa",
+      "status": "PASS"
+    },
+    {
+      "name": "ambiente é preservado por FK e outro administrador pode recuperar cancelamento revogado",
+      "status": "PASS"
+    },
+    {
+      "name": "revogação de membership interrompe o comando ainda não enviado",
+      "status": "PASS"
+    },
+    {
+      "name": "webhook assinado persiste antes de 202, deduplica concorrência e só reconcilia assinatura conhecida",
+      "status": "PASS"
+    },
+    {
+      "name": "webhook recusa assinatura falsa, expirada, ID divergente e query duplicada sem persistir",
+      "status": "PASS"
+    },
+    {
+      "name": "eventos de pagamento ficam pendentes e não concedem recursos com status enviado no corpo",
+      "status": "PASS"
+    },
+    {
+      "name": "ID desconhecido é durável, não revela associação e API não lê inbox diretamente",
+      "status": "PASS"
+    },
+    {
+      "name": "endpoint sem segredo falha fechado e falha de commit não confirma recebimento",
+      "status": "PASS"
+    }
+  ]
+}
